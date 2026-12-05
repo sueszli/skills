@@ -5,23 +5,7 @@ description: Guidelines for writing, testing and reviewing code, structuring rep
 
 # Distill
 
-Coding agents now produce code and text far faster and more cheaply than any human can read them.
-
-Human attention, not the effort of writing, is therefore the scarce resource of a software project.
-
-Most engineering practice still optimizes for writing, although a line read by a human costs 100 to 1,000 times more than generating it.
-
-This skill treats every line a human reads as the most expensive artifact of a project, and everything no human reads as nearly free.
-
-Code, pull requests, messages and documentation therefore stay minimal, while tests, assertions, proofs and agent reviews are lavish.
-
-The human then judges only the architecture and the decisions, at a glance, and can steer many projects at once.
-
-These rules cover everything a human may read, but not your internal reasoning, which no one sees.
-
-They are defaults for new code. In an existing project, follow its conventions and change only what the task needs.
-
-Use judgment on trivial tasks.
+Anything a human faces is expensive. Spend compute freely to make (1) messages, (2) pull requests and (3) the final code minimal and deliberate.
 
 ## What no human reads: be lavish
 
@@ -177,6 +161,8 @@ Prefer plain text to Markdown. Write no other documentation and do not keep it i
 Orchestrate several scripts with a short Bash script or a Makefile target.
 
 ## Workflow
+
+These rules are defaults for new code. In an existing project, follow its conventions and change only what the task needs.
 
 Think before you code. State your assumptions, present competing interpretations instead of picking one, and ask when something is unclear.
 
