@@ -17,12 +17,12 @@ Machine work that no human reads therefore costs nothing. Trade any amount of it
 
 You lower the cost in four ways, which the sections below detail:
 
-- Catch mistakes with tests, verification and agent reviews before a human sees them.
-- Show the human less: fewer messages, smaller diffs and less code.
-- Make what they do see fast to understand.
-- Ask for decisions only when needed, and make each one cheap to answer.
+- Catch mistakes with tests, verification and agent reviews before a human sees them (1).
+- Show the human less: fewer messages, smaller diffs and less code (2.1 to 2.5).
+- Make what they do see fast to understand (2.3 to 2.5).
+- Ask for decisions only when needed, and make each one cheap to answer (2.1).
 
-## Spend freely: what no human reads
+## (1) Spend freely: what no human reads
 
 Tests, assertions, proofs and agent reviews are never read by the human, so they cost nothing and replace the attention a review would take.
 
@@ -30,7 +30,7 @@ A bug that reaches the human is the most expensive outcome, because finding it c
 
 Validation means tests and assertions that exercise the code. Verification means formal proofs and formally verified software.
 
-### Validation and verification
+### (1.1) Validation and verification
 
 Aim for full coverage with unit tests, end-to-end tests, property-based tests and fuzzers. End-to-end tests cover the most behavior per test.
 
@@ -46,7 +46,7 @@ The only cost is waiting time. `make precommit` runs all validation and verifica
 
 Its timeout is five minutes, or ten when that is truly unavoidable. When it runs too long, make it faster instead of raising the limit.
 
-### Agent reviews
+### (1.2) Agent reviews
 
 Before you open a pull request, run at least two independent adversarial reviews by fresh subagents or other models.
 
@@ -60,11 +60,11 @@ A finding names the location, the consequence and the smallest fix. A bug report
 
 Reproduce every bug as a regression test that fails before the fix and passes after it.
 
-## Minimize: what a human reads
+## (2) Minimize: what a human reads
 
 These rules are defaults for new work. In an existing project, follow its conventions and change only what the task needs.
 
-### Chat
+### (2.1) Chat
 
 Concise writing comes from knowing what to say and when to say it, not from cutting sentences short.
 
@@ -90,7 +90,7 @@ When you finish, report what passed and what remains unvalidated.
 
 The same rules apply to prompts for other agents, because every unneeded token in their context lowers their performance.
 
-### Pull requests
+### (2.2) Pull requests
 
 A pull request costs attention in proportion to its diff, so make each one small enough to understand at a glance.
 
@@ -110,7 +110,7 @@ If the branch changes after the review, review the new diff and rerun `make prec
 
 When the human has skimmed the pull requests and says to merge, merge them one at a time and rebase the rest. Never merge before that.
 
-### Code design
+### (2.3) Code design
 
 The last reader of a codebase is a newcomer who reads all of it, so every line and file you add is charged to them.
 
@@ -156,7 +156,7 @@ The `main` function tells the whole story in a few calls, each stage handing its
 
 When a submodule grows, give it an interface good enough that the reader can treat it as a finished, separate project.
 
-### Code style
+### (2.4) Code style
 
 Keep indentation shallow with guard clauses and early returns, so that the main path is not nested.
 
@@ -180,7 +180,7 @@ In Python:
 - Parse command lines with `tyro.cli(main)` under `if __name__ == "__main__":`, without subcommands or argument groups.
 - Create no `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
 
-### Repository
+### (2.5) Repository
 
 The human should see at a glance which few files matter. Everything else exists for agents and costs no attention.
 
@@ -197,7 +197,7 @@ Prefer plain text to Markdown. Write no other documentation and do not keep it i
 
 Orchestrate several scripts with a short Bash script or a Makefile target.
 
-## Workflow
+## (3) Workflow
 
 Think before you code. State your assumptions, present competing interpretations instead of picking one, and ask when something is unclear.
 
@@ -205,7 +205,7 @@ Say so when a simpler approach exists. Pair each step of a multi-step task with 
 
 Run all independent work concurrently with subagents.
 
-## References
+## (4) References
 
 When you review code in these languages, assume it diverges from the reference and name the concrete differences.
 
