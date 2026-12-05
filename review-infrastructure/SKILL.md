@@ -11,9 +11,27 @@ A slow, silent or hanging run costs the human as much attention as bad code, bec
 
 Every infrastructure decision is about two resources: (1) where data lives and (2) where work runs. The two chapters below cover one each.
 
+Look up the cluster's paths, partitions and limits with the discovery commands below instead of assuming them.
+
+Keep what you learn in your own memory rather than in the repository, and look again when it proves wrong.
+
 ## (1) Storage
 
-### (1.1) Tiers
+### (1.1) Discovery
+
+`findmnt -T <path>` shows the mount point and filesystem type of a path. Types such as nfs, lustre, gpfs or beegfs are network storage.
+
+Types such as xfs or ext4 are node-local disk. Read `$SCRATCH`, `$WORK` and `$TMPDIR` before you search for scratch yourself.
+
+Group storage is usually a directory named after your Unix group near the top of a network mount, such as `<mount>/<group>/<user>`.
+
+Find it with `find <mount> -maxdepth 2 -name "$(id -gn)"` on each network mount, under a timeout, because large mounts list slowly.
+
+`df -h <path>` shows free space, and site tools such as `quota -s` or `lfs quota` show your quota. Confirm a path is writable with `test -w`.
+
+Backup and purge policies are rarely visible from commands. Read `/etc/motd` and the site documentation, and ask the human when neither says.
+
+### (1.2) Tiers
 
 A typical cluster has up to four storage tiers. Each kind of file has one home tier, and node-local disk holds only copies that can be rebuilt.
 
@@ -22,7 +40,7 @@ A typical cluster has up to four storage tiers. Each kind of file has one home t
 - Project storage is network storage that is backed up. It holds results and checkpoints worth keeping.
 - Node-local disk, such as `/tmp`, is fast but per node, and some clusters give each job a private `/tmp` that is wiped when the job ends.
 
-### (1.2) Placement
+### (1.3) Placement
 
 Measure where a slow run spends its time before you optimize it. Reading files from network storage is often the bottleneck.
 
@@ -54,7 +72,7 @@ Set `UV_LINK_MODE=copy`, because hard links cannot cross from scratch to node-lo
 
 Most tools cache into home by default. Wrap every job command in one environment script that redirects their caches to scratch or `/tmp`.
 
-### (1.3) Isolation
+### (1.4) Isolation
 
 Node-local disk and scratch are shared with other users, so anyone could plant a binary in a directory you later run from.
 
@@ -66,7 +84,21 @@ Keep log directories private too, because job output and shell traces can expose
 
 ## (2) Compute
 
-### (2.1) Where work runs
+### (2.1) Discovery
+
+`sinfo -o '%P %l %c %m %G %a'` lists each partition with its time limit, cores, memory, GPU types and state.
+
+`scontrol show partition <name>` shows its maximum time, preemption mode and QoS.
+
+`sacctmgr show assoc user=$USER format=account,partition,qos` shows which accounts and QoS you may use.
+
+`sacctmgr show qos format=name,maxwall,maxtrespu,maxjobspu` shows per-user limits such as the number of running jobs.
+
+`sbatch --test-only` estimates when a job would start, and `squeue --start` does the same for queued jobs.
+
+The login node's real limits are in its cgroup, such as `memory.max` and `cpu.max` under `/sys/fs/cgroup/user.slice/user-$(id -u).slice`.
+
+### (2.2) Where work runs
 
 The login node has no walltime but very little CPU and memory. Run only the shell, the agent inside tmux and the capped local fallback there.
 
@@ -78,7 +110,7 @@ Interactive `salloc` shells end at their walltime, so use them only for short de
 
 Short debug partitions often start fastest, and preemptible partitions suit only work that can restart. Read `sinfo` instead of assuming either.
 
-### (2.2) Allocation
+### (2.3) Allocation
 
 Request the smallest job that does the work, because small jobs start sooner and waste less.
 
@@ -88,7 +120,7 @@ Size memory requests from the peak resident size that `sacct` reports for a fini
 
 Exit code 137 or 143 means a signal killed the process, through memory exhaustion, the walltime or a cancellation. Read the job state in `sacct` first.
 
-### (2.3) Time limits and failures
+### (2.4) Time limits and failures
 
 Cap every pre-commit and test run at five minutes, or ten when that is unavoidable. Print "took too long" only when that cap fires.
 
@@ -110,7 +142,7 @@ Run directly when the command is already inside a job, when `srun` is missing, o
 
 Let one Ctrl-C stop the run on every path, for example with `srun --quit-on-interrupt`.
 
-### (2.4) Pre-commit pipeline
+### (2.5) Pre-commit pipeline
 
 `make precommit` runs linters first and tests second, and `make test` runs only the tests.
 
@@ -130,7 +162,7 @@ Never overwrite an existing hook or a configured `core.hooksPath`.
 
 Report the measured runtime in the pull request, including the slower first run after a toolchain change.
 
-### (2.5) Long-running services
+### (2.6) Long-running services
 
 Bind servers on compute nodes to `127.0.0.1` and reach them through an SSH tunnel while you hold the job.
 
