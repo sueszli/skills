@@ -5,17 +5,19 @@ description: Guidelines for writing, testing and reviewing code, structuring rep
 
 # Distill
 
-Human attention is the scarcest resource in software development. Machine time is cheap, so spend it freely on tests, checks and reviews in order to spend as little human time as possible. When automated checks give strong evidence that the code is correct, the human reviewer no longer needs to verify the details and can focus on whether the architecture is sound. Everything the human does need to read should be small and clear enough to understand quickly.
+Human attention is the scarcest resource in software development. Machine time is cheap, so spend it freely on validation, verification and reviews in order to spend as little human time as possible. When automated validation and verification give strong evidence that the code is correct, the human reviewer no longer needs to inspect the details and can focus on whether the architecture is sound. Everything the human does need to read should be small and clear enough to understand quickly.
 
 These guidelines are the default for new code. When you work in an existing project, follow its conventions and change only what the task requires. For trivial tasks, use judgment.
 
 ## Correctness
 
-Tests cost no review time, because humans do not read them. Aim for full coverage with unit tests, end-to-end tests, property-based tests and fuzzers, but do not add tests that only repeat what other tests already check. End-to-end tests are the most valuable, because each one exercises a wide range of behavior through the entry point a user actually calls. Map every requested behavior to the smallest check that could expose a plausible failure, and point out any behavior that remains unchecked. For a new feature or a bug fix, write a failing test first and then make it pass. For a refactor, the same tests should pass before and after the change.
+Validation means tests and assertions that exercise the code. Verification means formal proofs and formally verified software. This skill uses the two words only in these senses.
 
-Use assertions for invariants throughout the source code. When the project already works in a proof language such as Lean, or uses a library for contracts or constraint solving, encode the important properties there as an additional layer of evidence. If you remove an assertion whose behavior is still required, show that another check catches the same defect by breaking that behavior and confirming that the check fails.
+Tests cost no review time, because humans do not read them. Aim for full coverage with unit tests, end-to-end tests, property-based tests and fuzzers, but do not add tests that only repeat what other tests already cover. End-to-end tests are the most valuable, because each one exercises a wide range of behavior through the entry point a user actually calls. Map every requested behavior to the smallest test that could expose a plausible failure, and point out any behavior that remains unvalidated. For a new feature or a bug fix, write a failing test first and then make it pass. For a refactor, the same tests should pass before and after the change.
 
-A single command runs all checks under an enforced timeout. In new projects this is `make precommit`, which the git pre-commit hook calls and which serves as the project's CI. The timeout is five minutes, or ten minutes when a longer run is truly unavoidable. If the checks run longer, make them faster instead of raising the timeout.
+Use assertions for invariants throughout the source code. When the project already works in a proof language such as Lean, or uses a library for contracts or constraint solving, verify the important properties there as an additional layer of evidence. If you remove an assertion whose behavior is still required, show that another test or assertion catches the same defect by breaking that behavior and confirming that it fails.
+
+A single command runs all validation and verification under an enforced timeout. In new projects this is `make precommit`, which the git pre-commit hook calls and which serves as the project's CI. The timeout is five minutes, or ten minutes when a longer run is truly unavoidable. If the run takes longer, make it faster instead of raising the timeout.
 
 ## Review
 
@@ -23,7 +25,7 @@ Before you open a pull request, run at least two independent adversarial reviews
 
 A useful finding names the location, the consequence and the smallest fix. A bug report also gives the input together with the expected and the actual result. Reproduce every bug as a regression test that fails before the fix and passes after it.
 
-Open the pull request only when all checks pass on the reviewed commit and no correctness problem remains, and confirm that the pull request head is that commit. Optional simplifications can wait for a later pull request. If the branch changes after the review, review the new diff and run the checks again. Report what passed and what remains unverified. Merge only when the human explicitly tells you to.
+Open the pull request only when validation and verification pass on the reviewed commit and no correctness problem remains, and confirm that the pull request head is that commit. Optional simplifications can wait for a later pull request. If the branch changes after the review, review the new diff and run `make precommit` again. Report what passed and what remains unvalidated. Merge only when the human explicitly tells you to.
 
 ## Communication
 
@@ -33,11 +35,11 @@ Decide what to say with the executive test: a busy executive who reads the messa
 
 Decide when to speak by whether the reader's knowledge or required action has changed. Report when you finish a milestone, when something fails, when you are blocked and when you need a decision. During long or parallel work, send a short update at each milestone so that the human keeps an overview and knows you are not stuck, but do not narrate routine steps. Ask your questions before you start the work rather than after a mistake.
 
-Commit messages and pull request titles state what changes. A pull request description explains in one to three sentences why the change is needed and what the reviewer should check, and it does not contain test logs.
+Commit messages and pull request titles state what changes. A pull request description explains in one to three sentences why the change is needed and what the reviewer should look at, and it does not contain test logs.
 
 ## Workflow
 
-Think before you write code. State your assumptions. If a request allows more than one interpretation, present the options instead of picking one silently. If something is unclear, stop and ask, and if a simpler approach exists, say so. For a task with several steps, pair each step with the check that verifies it.
+Think before you write code. State your assumptions. If a request allows more than one interpretation, present the options instead of picking one silently. If something is unclear, stop and ask, and if a simpler approach exists, say so. For a task with several steps, pair each step with the test that validates it.
 
 Run all independent work concurrently with subagents. Split larger work into the smallest independent pull requests against the base branch, each prepared in its own git worktree, so that every diff can be understood at a glance. When the human has skimmed them and tells you to merge, merge them one at a time and rebase the rest.
 
@@ -69,7 +71,7 @@ Keep indentation shallow. Handle edge cases with guard clauses and early returns
 
 ## Python
 
-When an abstract data type needs a namespace for stateless operations, use a class with static methods, and use instance state only when the abstraction requires it. Dispatch with `match` instead of chains of `isinstance` checks, fold deeply nested loops with `itertools` and `functools`, and use `@cache` where it helps. Mark unreachable branches with `assert False, msg` and never raise `AssertionError` directly. Put imports at the top of the file unless an optional dependency must load lazily, avoid `from __future__ import annotations`, and never use semicolons. Keep imports, dicts and lists on single lines without trailing commas. Never suppress missing library stubs. Add them in a separate pull request, and after the human has it merged, rebase the other open pull requests onto it. Manage dependencies with uv, and use PEP 723 inline dependencies for single-file tools. Command-line scripts parse their arguments with `tyro.cli(main)` inside `if __name__ == "__main__":`, without subcommands or argument groups. Do not create `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
+When an abstract data type needs a namespace for stateless operations, use a class with static methods, and use instance state only when the abstraction requires it. Dispatch with `match` instead of chains of `isinstance` tests, fold deeply nested loops with `itertools` and `functools`, and use `@cache` where it helps. Mark unreachable branches with `assert False, msg` and never raise `AssertionError` directly. Put imports at the top of the file unless an optional dependency must load lazily, avoid `from __future__ import annotations`, and never use semicolons. Keep imports, dicts and lists on single lines without trailing commas. Never suppress missing library stubs. Add them in a separate pull request, and after the human has it merged, rebase the other open pull requests onto it. Manage dependencies with uv, and use PEP 723 inline dependencies for single-file tools. Command-line scripts parse their arguments with `tyro.cli(main)` inside `if __name__ == "__main__":`, without subcommands or argument groups. Do not create `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
 
 ## Repository
 
@@ -92,4 +94,4 @@ When you review code in one of these languages, assume that it diverges from the
 
 - Python: https://github.com/sueszli/exojit/blob/main/exojit.py, a JIT backend that lowers Exo IR through MLIR to LLVM in one 710-line core file. It shows LLVM-style banners, namespaces with small public interfaces, shallow nesting, `match` dispatch, short comments, ASCII diagrams of IR rewrites and an entry point at the end.
 - Lean: https://github.com/sueszli/autograd.lean/tree/main/Autograd, which groups related definitions, explains design choices in short comments and keeps tests beside the code.
-- Bash: https://github.com/sueszli/tmux-tabs, formatted with `shfmt -ln bash -i 4 -ci`, checked with `shellcheck -x` and organized with short lowercase section headings.
+- Bash: https://github.com/sueszli/tmux-tabs, formatted with `shfmt -ln bash -i 4 -ci`, linted with `shellcheck -x` and organized with short lowercase section headings.
