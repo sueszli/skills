@@ -64,12 +64,6 @@ Give each job a private `TMPDIR` and remove it when the job exits.
 
 Keep log directories private too, because job output and shell traces can expose file contents, arguments and secrets.
 
-### (1.4) Memory
-
-Size memory requests from the peak resident size that `sacct` reports for a finished job, plus some headroom.
-
-Exit code 137 or 143 means a signal killed the process, through memory exhaustion, the walltime or a cancellation. Read the job state in `sacct` first.
-
 ## (2) Compute
 
 ### (2.1) Where work runs
@@ -89,6 +83,10 @@ Short debug partitions often start fastest, and preemptible partitions suit only
 Request the smallest job that does the work, because small jobs start sooner and waste less.
 
 Request more than one core only for parallel work, size cores from `seff` on a finished job, and set `OMP_NUM_THREADS` to the cores you have.
+
+Size memory requests from the peak resident size that `sacct` reports for a finished job, plus some headroom.
+
+Exit code 137 or 143 means a signal killed the process, through memory exhaustion, the walltime or a cancellation. Read the job state in `sacct` first.
 
 ### (2.3) Time limits and failures
 
