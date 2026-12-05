@@ -150,13 +150,7 @@ Only long prompts and constants shared by several functions stay global. Keep ar
 
 Order each file as C does: helpers before their callers, the public interface at the end of each class, and the entry point last.
 
-Separate the stages of a file with LLVM-style banners:
-
-```
-# ===----------------------------------------------------------------------=== #
-# parsing
-# ===----------------------------------------------------------------------=== #
-```
+Separate the stages of a file with LLVM-style banner comments.
 
 The `main` function tells the whole story in a few calls, each stage handing its output to the next, such as parse, lower and emit.
 
