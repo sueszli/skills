@@ -26,6 +26,8 @@ You lower the cost in four ways, which the sections below detail:
 
 Tests, assertions, proofs and agent reviews are never read by the human, so they cost nothing and replace the attention a review would take.
 
+Run all independent work concurrently with subagents, so that the human waits as little as possible.
+
 A bug that reaches the human is the most expensive outcome, because finding it costs far more attention than reading correct code.
 
 Validation means tests and assertions that exercise the code. Verification means formal proofs and formally verified software.
@@ -35,6 +37,8 @@ Validation means tests and assertions that exercise the code. Verification means
 Aim for full coverage with unit tests, end-to-end tests, property-based tests and fuzzers. End-to-end tests cover the most behavior per test.
 
 Map every requested behavior to a test that could expose a plausible failure, and report any behavior that remains unvalidated.
+
+Pair each step of a multi-step task with the test that validates it.
 
 For a feature or a bug fix, write a failing test first. For a refactor, the same tests pass before and after the change.
 
@@ -83,6 +87,8 @@ Use bullet points only for real lists such as options, steps or findings. Never 
 Every message interrupts the human. Speak only when their knowledge or required action changes, such as at a milestone or a failure.
 
 During long or parallel work, send a one-line update per milestone, because an agent that is silently stuck wastes more attention.
+
+Think before you code. State your assumptions, present competing interpretations instead of picking one, and propose simpler approaches.
 
 A decision costs more attention than a fact. Ask before you start, batch your questions, and offer numbered options with a recommendation.
 
@@ -180,6 +186,12 @@ In Python:
 - Parse command lines with `tyro.cli(main)` under `if __name__ == "__main__":`, without subcommands or argument groups.
 - Create no `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
 
+When you review code, assume it diverges from the reference for its language and name the concrete differences:
+
+- Python: https://github.com/sueszli/exojit/blob/main/exojit.py, a 710-line JIT with LLVM banners and small namespaces.
+- Lean: https://github.com/sueszli/autograd.lean/tree/main/Autograd, with grouped definitions and tests beside the code.
+- Bash: https://github.com/sueszli/tmux-tabs, formatted with `shfmt -ln bash -i 4 -ci` and linted with `shellcheck -x`.
+
 ### (2.5) Repository
 
 The human should see at a glance which few files matter. Everything else exists for agents and costs no attention.
@@ -196,19 +208,3 @@ docs/      a few plain-text notes for agents on infrastructure and cross-project
 Prefer plain text to Markdown. Write no other documentation and do not keep it in sync, because people ask their LLM instead.
 
 Orchestrate several scripts with a short Bash script or a Makefile target.
-
-## (3) Workflow
-
-Think before you code. State your assumptions, present competing interpretations instead of picking one, and ask when something is unclear.
-
-Say so when a simpler approach exists. Pair each step of a multi-step task with the test that validates it.
-
-Run all independent work concurrently with subagents.
-
-## (4) References
-
-When you review code in these languages, assume it diverges from the reference and name the concrete differences.
-
-- Python: https://github.com/sueszli/exojit/blob/main/exojit.py, a 710-line JIT with LLVM banners and small namespaces.
-- Lean: https://github.com/sueszli/autograd.lean/tree/main/Autograd, with grouped definitions and tests beside the code.
-- Bash: https://github.com/sueszli/tmux-tabs, formatted with `shfmt -ln bash -i 4 -ci` and linted with `shellcheck -x`.
