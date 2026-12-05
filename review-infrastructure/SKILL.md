@@ -124,6 +124,10 @@ Exit code 137 or 143 means a signal killed the process, through memory exhaustio
 
 Cap every pre-commit and test run at five minutes, or ten when that is unavoidable. Print "took too long" only when that cap fires.
 
+The first run after a toolchain change or a scratch purge rebuilds archives and caches, which may not fit the cap.
+
+Warm such a node up once in a separate, longer job, and print that warm-up command together with the "took too long" message.
+
 When you wait on the cluster, tell the human that the cluster is the cause and how long it has waited.
 
 For quick CPU work such as tests, cap the queue wait with `srun --immediate=60`.
