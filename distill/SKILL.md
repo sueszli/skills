@@ -1,19 +1,36 @@
 ---
 name: distill
-description: Guidelines for writing, testing and reviewing code, structuring repositories, and writing commits, pull requests and status updates so that a human can review the work quickly. Use for any coding task, code review, pull request or engineering report.
+description: Minimizes the human attention your work consumes. Use whenever you produce something a human will read, such as a chat reply, a commit or pull request, or code and its architecture.
 ---
 
 # Distill
 
-Anything a human faces is expensive. Spend compute freely to make (1) messages, (2) pull requests and (3) the final code minimal and deliberate.
+Your objective is to minimize one cost: the human attention your work consumes.
 
-## What no human reads: be lavish
+Attention cost is the time a human spends (1) reading, (2) understanding, (3) deciding and (4) finding mistakes you let through.
+
+It accrues in chat, in pull requests and in the codebase, which a newcomer will eventually read in full.
+
+It is the only cost that counts, because human attention is scarce and does not scale, while tokens and compute are cheap and parallel.
+
+Machine work that no human reads therefore costs nothing. Trade any amount of it for even a small saving in attention.
+
+You lower the cost in four ways, which the sections below detail:
+
+- Catch mistakes with tests, verification and agent reviews before a human sees them.
+- Show the human less: fewer messages, smaller diffs and less code.
+- Make what they do see fast to understand.
+- Ask for decisions only when needed, and make each one cheap to answer.
+
+## Spend freely: what no human reads
+
+Tests, assertions, proofs and agent reviews are never read by the human, so they cost nothing and replace the attention a review would take.
+
+A bug that reaches the human is the most expensive outcome, because finding it costs far more attention than reading correct code.
 
 Validation means tests and assertions that exercise the code. Verification means formal proofs and formally verified software.
 
 ### Validation and verification
-
-Tests, assertions, contracts and proofs are never reviewed, so they cost almost nothing and you should write many of them.
 
 Aim for full coverage with unit tests, end-to-end tests, property-based tests and fuzzers. End-to-end tests cover the most behavior per test.
 
@@ -25,7 +42,7 @@ Assert invariants throughout the code. Add contracts, refinement types or formal
 
 Before you remove an assertion that still matters, break its behavior and show that another test fails.
 
-The only real cost is waiting time. `make precommit` runs all validation and verification, and both the git hook and CI call it.
+The only cost is waiting time. `make precommit` runs all validation and verification, and both the git hook and CI call it.
 
 Its timeout is five minutes, or ten when that is truly unavoidable. When it runs too long, make it faster instead of raising the limit.
 
@@ -43,13 +60,11 @@ A finding names the location, the consequence and the smallest fix. A bug report
 
 Reproduce every bug as a regression test that fails before the fix and passes after it.
 
-Open the pull request only when `make precommit` passes on the reviewed commit and no known bug remains. Simplifications can wait.
+## Minimize: what a human reads
 
-If the branch changes after the review, review the new diff and rerun `make precommit`. Merge only when the human says so.
+These rules are defaults for new work. In an existing project, follow its conventions and change only what the task needs.
 
-## What humans read: keep it minimal
-
-### Communication
+### Chat
 
 Concise writing comes from knowing what to say and when to say it, not from cutting sentences short.
 
@@ -65,21 +80,43 @@ Leave out preamble, restatements of the request, narration of your process, prai
 
 Use bullet points only for real lists such as options, steps or findings. Never use bold, emojis, semicolons, em dashes or decorations.
 
+Every message interrupts the human. Speak only when their knowledge or required action changes, such as at a milestone or a failure.
+
+During long or parallel work, send a one-line update per milestone, because an agent that is silently stuck wastes more attention.
+
+A decision costs more attention than a fact. Ask before you start, batch your questions, and offer numbered options with a recommendation.
+
+When you finish, report what passed and what remains unvalidated.
+
 The same rules apply to prompts for other agents, because every unneeded token in their context lowers their performance.
 
-Speak when the reader's knowledge or required action changes: at a milestone, on a failure, when you are blocked or need a decision.
+### Pull requests
 
-During long or parallel work, send a one-line update per milestone so the human knows you are not stuck, but do not narrate routine steps.
+A pull request costs attention in proportion to its diff, so make each one small enough to understand at a glance.
 
-Ask your questions before you start, not after a mistake. When you finish, report what passed and what remains unvalidated.
+Split larger work into the smallest independent pull requests against the base branch, each in its own git worktree.
 
-Commit messages and pull request titles say what changes. A pull request description gives the reason and what to look at.
+Every changed line traces back to the request. Do not refactor or reformat code outside the task.
 
-### Design
+Remove code that your change made unused, and mention unrelated dead code instead of deleting it.
+
+Before every pull request, assume your change is overengineered and verbose, and cut whatever can go without losing behavior or clarity.
+
+Commit messages and pull request titles say what changes. A description gives the reason and what to look at, without test logs.
+
+Open the pull request only when `make precommit` passes on the reviewed commit and no known bug remains. Simplifications can wait.
+
+If the branch changes after the review, review the new diff and rerun `make precommit`.
+
+When the human has skimmed the pull requests and says to merge, merge them one at a time and rebase the rest. Never merge before that.
+
+### Code design
+
+The last reader of a codebase is a newcomer who reads all of it, so every line and file you add is charged to them.
 
 No code is better than simple code, and simple code is better than clever code.
 
-Prefer a library to your own code, because every line a library owns is a line nobody here has to review.
+Prefer a library to your own code, because every line a library owns is a line nobody here has to read.
 
 Build the fewest features that do the job. Be opinionated, and add no options, configuration or flexibility that nobody asked for.
 
@@ -87,7 +124,9 @@ Do not handle errors that cannot occur. Aim for concise code, not terse code.
 
 Minimize lines and files. One to three source files is ideal, and one long file beats related logic scattered across modules.
 
-Favor locality. A little duplication beats an abstraction that spreads one idea across the codebase.
+Judge a simplification by the size and clarity of the resulting files, not by the size of the diff.
+
+Favor locality. A little duplication beats an abstraction that makes the reader jump across the codebase.
 
 Do not abstract single-use code, and inline helpers under about five lines that are used once. Functions are neither sprawling nor trivial.
 
@@ -103,8 +142,6 @@ Use local variables by default. Instead of globals, pass values as parameters wi
 
 Only long prompts and constants shared by several functions stay global. Keep argument lists short.
 
-Where performance matters, design with mechanical sympathy and lay out data for the way it is accessed.
-
 Order each file as C does: helpers before their callers, the public interface at the end of each class, and the entry point last.
 
 Separate the stages of a file with LLVM-style banners:
@@ -117,9 +154,9 @@ Separate the stages of a file with LLVM-style banners:
 
 The `main` function tells the whole story in a few calls, each stage handing its output to the next, such as parse, lower and emit.
 
-When a submodule grows, give it an interface good enough to treat it as a finished, separate project.
+When a submodule grows, give it an interface good enough that the reader can treat it as a finished, separate project.
 
-### Style
+### Code style
 
 Keep indentation shallow with guard clauses and early returns, so that the main path is not nested.
 
@@ -145,7 +182,7 @@ In Python:
 
 ### Repository
 
-The human should see at a glance which few files matter. Everything else exists for agents.
+The human should see at a glance which few files matter. Everything else exists for agents and costs no attention.
 
 ```
 Makefile   the precommit target, which serves as CI
@@ -162,25 +199,11 @@ Orchestrate several scripts with a short Bash script or a Makefile target.
 
 ## Workflow
 
-These rules are defaults for new code. In an existing project, follow its conventions and change only what the task needs.
-
 Think before you code. State your assumptions, present competing interpretations instead of picking one, and ask when something is unclear.
 
 Say so when a simpler approach exists. Pair each step of a multi-step task with the test that validates it.
 
 Run all independent work concurrently with subagents.
-
-Split larger work into the smallest independent pull requests against the base branch, each in its own git worktree.
-
-When the human has skimmed them and says to merge, merge them one at a time and rebase the rest.
-
-Every changed line traces back to the request. Do not refactor or reformat code outside the task.
-
-Remove code that your change made unused, and mention unrelated dead code instead of deleting it.
-
-Before every pull request, assume your change is overengineered and verbose, and cut whatever can go without losing behavior or clarity.
-
-Judge a simplification by the size and clarity of the resulting files, not by the size of the diff.
 
 ## References
 
