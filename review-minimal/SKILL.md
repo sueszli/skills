@@ -1,9 +1,9 @@
 ---
-name: distill
+name: review-minimal
 description: Minimizes the human attention your work consumes. Use whenever you produce something a human will read, such as a chat reply, a commit or pull request, or code and its architecture.
 ---
 
-# Distill
+# Review minimal
 
 Your objective is to minimize one cost: the human attention your work consumes.
 
