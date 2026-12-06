@@ -21,7 +21,7 @@ In Claude Code, take the first option that has quota, and tell the human which o
 
 `agy usage` shows both pools. A pool is exhausted when any of its rows reads 0%, and a missing `agy` rules out (a) and (b).
 
-When a run fails with `RESOURCE_EXHAUSTED`, take the next option and tell it to continue from the current working tree.
+When a run reports `RESOURCE_EXHAUSTED` or "quota reached", on stdout or stderr, take the next option and tell it to continue from the current working tree.
 
 Any other failure is not a reason to fall back, so report it.
 
@@ -37,8 +37,8 @@ Run this in the repository, in the background, because a task can take many minu
 
 ```
 agy --model "Orchestrator (Neon)" \
-    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(ls)","command(cat)","command(grep)","command(git status)","command(git diff)","command(git log)","command(make)"]}}' \
-    --mode accept-edits --output-format json -p "<task>"
+    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(ls)","command(cat)","command(grep)","command(git status)","command(git diff)","command(git log)","command(make test)"]}}' \
+    --mode accept-edits --output-format json --print-timeout 30m -p "<task>" 2>&1
 ```
 
 The `--model` value stays the same for both options, because `--settings` replaces its planner and executor for this run only.
@@ -47,9 +47,9 @@ Use the model names exactly as in the table, because `agy` silently ignores name
 
 Headless runs refuse every command that `permissions.allow` does not list, so list what the task needs to investigate and verify.
 
-One refused command ends the run, even with status `SUCCESS`. Check `denied_actions`, then allow what is safe and send a follow-up.
+One refused command ends the run, even with status `SUCCESS`. When `denied_actions` is not empty, ask in a follow-up which command was refused, allow it if safe and continue.
 
-Allow only commands that are safe to run unattended, and never pass `--dangerously-skip-permissions` unless the human asks.
+Rules match by prefix, so name exact targets such as `make test`. Allow only commands that are safe to run unattended, and never pass `--dangerously-skip-permissions` unless the human asks.
 
 Send follow-ups with `--conversation <conversation_id>`, using the ID from the output and the same flags.
 
