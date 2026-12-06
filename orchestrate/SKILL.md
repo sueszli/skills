@@ -17,7 +17,7 @@ In Claude Code, take the first option that has quota, and tell the human which o
 |---|---|---|
 | (a) `agy`, Gemini pool | Gemini 4 Neon (High) | Gemini 4 Neon (Low) |
 | (b) `agy`, Claude and GPT pool | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
-| (c) this Claude Code session | Opus | Sonnet |
+| (c) subagents of this session | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
 
 `agy usage` shows both pools. A pool is exhausted when any of its rows reads 0%, and a missing `agy` rules out (a) and (b).
 
@@ -27,7 +27,7 @@ Any other failure is not a reason to fall back, so report it.
 
 Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a), unless the session already uses it.
 
-Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, following (3).
+Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, following the protocol in (3).
 
 ## (2) Run through agy
 
@@ -55,14 +55,26 @@ Send follow-ups with `--conversation <conversation_id>`, using the ID from the o
 
 When `agy` finishes, read the diff and run the verification yourself before you report success.
 
-## (3) Run in this session
+## (3) Run with subagents
 
-Plan on Opus: investigate without editing and decide everything. If this session is not on Opus, ask an Opus subagent for the plan.
+Option (c) is option (b) without `agy`, so use the same models, efforts and protocol, and report the result the same way.
 
-Name the files, the exact changes, the verification commands with the output they must show, and a "Re-plan if:" list.
+Start the planner with the Agent tool, `model: "opus"` and `effort: "high"`, and the executor with `model: "sonnet"` and `effort: "high"`.
 
-Give the plan to a Sonnet subagent, which cannot see your conversation. Tell it to carry out the plan without redesigning it.
+Neither sees your conversation, so give the planner the task, its context and the pass criterion. You only pass messages between them.
 
-It hands back when a verification fails twice, an assumption is wrong, a sign from the list appears or a new decision is needed.
+The planner never edits. It answers questions and reviews itself, and anything that changes something goes to the executor as a plan.
 
-Review its diff against the plan, then finish or send a corrected plan.
+The plan names the files, the exact changes, the verification commands with the output they must show, and a "Re-plan if:" list.
+
+A small, settled follow-up gets a plan of one or two sentences and no investigation.
+
+The executor carries out the plan without redesigning it, fixes small deviations and reports what it ran and what it showed.
+
+It hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
+
+It also hands back before it makes a new decision or edits a file that the plan did not name.
+
+Send its report to the same planner, which compares the diff with the plan and then finishes or sends a corrected plan.
+
+Continue both agents with SendMessage instead of starting new ones, so that they keep their context.
