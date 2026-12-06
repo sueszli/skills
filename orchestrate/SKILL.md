@@ -37,7 +37,7 @@ Run this in the repository, in the background, because a task can take many minu
 
 ```
 agy --model "Orchestrator (Neon)" \
-    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(make)"]}}' \
+    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(ls)","command(cat)","command(grep)","command(git status)","command(git diff)","command(git log)","command(make)"]}}' \
     --mode accept-edits --output-format json -p "<task>"
 ```
 
@@ -46,6 +46,8 @@ The `--model` value stays the same for both options, because `--settings` replac
 Use the model names exactly as in the table, because `agy` silently ignores names it does not know.
 
 Headless runs refuse every command that `permissions.allow` does not list, so list what the task needs to investigate and verify.
+
+One refused command ends the run, even with status `SUCCESS`. Check `denied_actions`, then allow what is safe and send a follow-up.
 
 Allow only commands that are safe to run unattended, and never pass `--dangerously-skip-permissions` unless the human asks.
 
