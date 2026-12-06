@@ -1,5 +1,5 @@
 ---
-name: review-infrastructure
+name: review-infra
 description: Makes builds, tests, pre-commit hooks and jobs on a shared Slurm cluster fast and predictable. Use when you set up or change a toolchain, a pre-commit pipeline, an allocation script, or where files and jobs live.
 ---
 

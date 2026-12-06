@@ -1,5 +1,5 @@
 ---
-name: review-minimal
+name: review-min
 description: Minimizes the human attention your work consumes. Use whenever you produce something a human will read, such as a chat reply, a commit or pull request, or code and its architecture.
 ---
 
