@@ -1,56 +1,84 @@
 ---
 name: orchestrate
-description: Splits coding work between a strong model that plans and reviews and a cheaper model that makes fully specified edits. Use when you plan a code change, hand work to a subagent, or set up Claude Code, Codex or Antigravity on a machine.
+description: Runs coding work in two phases, where a strong model plans and reviews and a cheaper model executes. Use when a task needs design or debugging decisions, when you carry out a plan from a stronger model, or when you set up Claude Code, Codex or Antigravity.
 ---
 
 # Orchestrate
 
-Your objective is to spend strong reasoning only where it changes the result, without letting a weaker model make decisions.
+Your objective is to have the strong model make every decision and the cheaper model do every step that is already decided.
 
-The planner is a strong model that reads the code, decides, plans and reviews. The executor is a cheaper, faster model that only edits.
+The protocol follows the Orchestrator model in Antigravity. The planner and the executor take turns until the task is done.
 
-Think in these two roles rather than in model names, which go stale. Pick each model from what the harness lists today.
+Questions, reviews and explanations change nothing, so the planner answers them itself.
 
-## (1) Delegation
+## (1) Planning
 
-Delegate an edit only when you can state the files, the exact change and the command that shows it worked.
+Investigate without editing: read, search and run commands that only observe.
 
-Keep design, debugging and ambiguous work in the planner, and make an edit yourself when specifying it takes as long.
+Make every decision, including how to read ambiguities, the design, the order of work and how the result is verified.
 
-The executor sees only your prompt, so give it the paths, the change, the pass criterion and what not to touch.
+Write the plan for a competent but weaker engineer who cannot ask questions.
 
-Tell it to stop and report instead of guessing when the code does not match the prompt.
+Name the files, functions and exact changes, the verification commands with the output they must show, and the pitfalls you noticed.
 
-Run independent edits concurrently, but never give two executors the same file.
+End the plan with a "Re-plan if:" list of the signs, specific to this task, that the plan is wrong.
 
-Read the diff and run the check yourself before you accept it, because a report of success is not evidence.
+A small follow-up that is already settled gets a plan of one or two sentences and no investigation.
 
-When an attempt fails, fix the specification or make the edit yourself instead of sending the same prompt again.
+## (2) Execution
 
-If another agent handed you the task, you are its executor, so do exactly that task and delegate nothing.
+Carry out the plan in order, verify as it says, and report what you ran and what it showed.
 
-## (2) Setup
+Fix small deviations yourself, such as a moved path or a missing import.
 
-Make the split the default once per machine, keep all other settings, and tell the human what you changed.
+Hand back to the planner instead of guessing when any of these holds:
 
-### (2.1) Claude Code
+- A verification has failed twice.
+- Something the plan assumed is missing or behaves differently.
+- You would have to choose an approach, or edit files that the plan did not name.
+- A sign from the "Re-plan if:" list has appeared.
 
-Set `"model": "opusplan"` in `~/.claude/settings.json`.
+## (3) Review
 
-Only plan mode uses the planner, and the session itself is the executor otherwise.
+The planner compares the work and the diff with the plan, then either finishes, sends the remaining steps or corrects the plan.
 
-Design, debug and review diffs in plan mode, and make the edits after the plan.
+Review after every hand-back and before you tell the human that the task is done.
 
-### (2.2) Antigravity
+## (4) Harnesses
 
-Ask the human to pick Orchestrator in `/model`, which persists across sessions. `agy models` shows whether it is available.
+The pairs below were chosen in December 2026. When a newer generation ships, keep the roles and update the names.
 
-The planner and the executor must differ, because identical ones run as a single agent.
+Change these settings only when the human asks for the setup, and keep all their other settings.
 
-### (2.3) Codex
+### (4.1) Claude Code: Opus 5.5 plans, Sonnet 5.5 executes
 
-Codex has no built-in model split. In `~/.codex/config.toml`, set `model` to the planner.
+In `~/.claude/settings.json`, set `"model": "opusplan"` and, under `permissions`, `"defaultMode": "plan"`.
 
-Set `default_subagent_model` under `[agents]` to the executor.
+Plan mode runs on Opus and all other modes run on Sonnet. Both see the same conversation, so nothing is lost between phases.
 
-Codex delegates only when instructions ask for it, so add "Use the orchestrate skill for every code change." to `~/.codex/AGENTS.md`.
+The human approves each plan. Hand back and review by entering plan mode again, because Claude Code does not do that by itself.
+
+### (4.2) Antigravity: Neon plans, Hydrogen executes
+
+Ask the human to pick Orchestrator in `/model`, with Neon (High) as planner and Hydrogen (High) as executor.
+
+Antigravity then runs this protocol itself, so add nothing on top of it.
+
+### (4.3) Codex: Astra plans, Sol executes
+
+Codex cannot switch models between phases, so the planner is the main agent and the executor is a subagent.
+
+In `~/.codex/config.toml`:
+
+```
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
+
+[agents]
+default_subagent_model = "gpt-6.2-sol"
+default_subagent_reasoning_effort = "high"
+```
+
+The subagent may not see your conversation, so put the whole plan and the hand-back rules in its prompt.
+
+Codex delegates only when asked, so add "Use the orchestrate skill for every code change." to `~/.codex/AGENTS.md`.
