@@ -59,9 +59,13 @@ When `agy` finishes, read the diff and run the verification yourself before you 
 
 Option (c) is option (b) without `agy`, so use the same models, efforts and protocol, and report the result the same way.
 
-Start the planner with the Agent tool, `model: "opus"` and `effort: "high"`, and the executor with `model: "sonnet"` and `effort: "high"`.
+Start the planner with the Agent tool, `subagent_type: "Plan"` so that it cannot use editing tools, `model: "opus"` and `effort: "high"`.
 
-Neither sees your conversation, so give the planner the task, its context and the pass criterion. You only pass messages between them.
+Start the executor with `model: "sonnet"` and `effort: "high"`.
+
+Neither sees your conversation, so give both the task, its context and the pass criterion, and give the executor the full plan.
+
+The planner puts every finding the executor needs into the plan. You only pass messages between them.
 
 The planner never edits. It answers questions and reviews itself, and anything that changes something goes to the executor as a plan.
 
@@ -74,6 +78,10 @@ The executor carries out the plan without redesigning it, fixes small deviations
 It hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
 
 It also hands back before it makes a new decision or edits a file that the plan did not name.
+
+In a long plan it also hands back a status after each major step: what is done, what is verified and what remains.
+
+When the human writes during execution, stop the executor and send its status and the message to the planner.
 
 Send its report to the same planner, which compares the diff with the plan and then finishes or sends a corrected plan.
 
