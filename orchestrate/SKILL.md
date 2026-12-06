@@ -17,7 +17,7 @@ In Claude Code, take the first option that has quota, and tell the human which o
 |---|---|---|
 | (a) `agy`, Gemini pool | Gemini 4 Neon (High) | Gemini 4 Neon (Low) |
 | (b) `agy`, Claude and GPT pool | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
-| (c) subagents of this session | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
+| (c) headless `claude`, Claude Code pool | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
 
 `agy usage` shows both pools. A pool is exhausted when any of its rows reads 0%, and a missing `agy` rules out (a) and (b).
 
@@ -27,7 +27,7 @@ Any other failure is not a reason to fall back, so report it.
 
 Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a), unless the session already uses it.
 
-Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, following the protocol in (3).
+Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, with the plan, hand-back and review steps of (3).
 
 ## (2) Run through agy
 
@@ -55,34 +55,33 @@ Send follow-ups with `--conversation <conversation_id>`, using the ID from the o
 
 When `agy` finishes, read the diff and run the verification yourself before you report success.
 
-## (3) Run with subagents
+## (3) Run through claude
 
-Option (c) is option (b) without `agy`, so use the same models, efforts and protocol, and report the result the same way.
+Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation, read-only planning and permissions.
 
-Start the planner with the Agent tool, `subagent_type: "Plan"` so that it cannot use editing tools, `model: "opus"` and `effort: "high"`.
+Send each turn to `claude` in the repository, in the background, with the prompt on stdin:
 
-Start the executor with `model: "sonnet"` and `effort: "high"`.
+```
+timeout 30m claude -p --model <opus|sonnet> --effort high --permission-mode <plan|acceptEdits> \
+    --resume <session_id> --output-format json --allowedTools "Bash(make test)"
+```
 
-Neither sees your conversation, so give both the task, its context and the pass criterion, and give the executor the full plan.
+The first turn has no `--resume`, and its output holds the `session_id` for all later turns.
 
-The planner puts every finding the executor needs into the plan. You only pass messages between them.
+(a) Plan with `opus` in `plan` mode. Give it the task, its context and the pass criterion, because it does not see your conversation.
 
-The planner never edits. It answers questions and reviews itself, and anything that changes something goes to the executor as a plan.
+Ask for the plan as its reply: files, exact changes, verification commands with the output they must show, and a "Re-plan if:" list.
 
-The plan names the files, the exact changes, the verification commands with the output they must show, and a "Re-plan if:" list.
+Questions and reviews end here, because they change nothing.
 
-A small, settled follow-up gets a plan of one or two sentences and no investigation.
+(b) Execute with `sonnet` in `acceptEdits` mode. Tell it to carry out the plan without redesigning it and to report what it ran.
 
-The executor carries out the plan without redesigning it, fixes small deviations and reports what it ran and what it showed.
-
-It hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
+It stops and hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
 
 It also hands back before it makes a new decision or edits a file that the plan did not name.
 
-In a long plan it also hands back a status after each major step: what is done, what is verified and what remains.
+(c) Review with `opus` in `plan` mode. It compares the diff with the plan, then answers that the task is done or gives a corrected plan.
 
-When the human writes during execution, stop the executor and send its status and the message to the planner.
+Repeat (b) and (c) until it is done. Check `permission_denials`, and allow a refused command only if it is safe to run unattended.
 
-Send its report to the same planner, which compares the diff with the plan and then finishes or sends a corrected plan.
-
-Continue both agents with SendMessage instead of starting new ones, so that they keep their context.
+Read the diff and run the verification yourself before you report success.
