@@ -68,20 +68,20 @@ timeout 30m claude -p --model <opus|sonnet> --effort high --permission-mode <pla
 
 The first turn has no `--resume`, and its output holds the `session_id` for all later turns.
 
-(a) Plan with `opus` in `plan` mode. Give it the task, its context and the pass criterion, because it does not see your conversation.
+1. Plan with `opus` in `plan` mode. Give it the task, its context and the pass criterion, because it does not see your conversation.
 
 Ask for the plan as its reply: files, exact changes, verification commands with the output they must show, and a "Re-plan if:" list.
 
 Questions and reviews end here, because they change nothing.
 
-(b) Execute with `sonnet` in `acceptEdits` mode. Tell it to carry out the plan without redesigning it and to report what it ran.
+2. Execute with `sonnet` in `acceptEdits` mode. Tell it to carry out the plan without redesigning it and to report what it ran.
 
 It stops and hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
 
 It also hands back before it makes a new decision or edits a file that the plan did not name.
 
-(c) Review with `opus` in `plan` mode. It compares the diff with the plan, then answers that the task is done or gives a corrected plan.
+3. Review with `opus` in `plan` mode. It compares the diff with the plan, then answers that the task is done or gives a corrected plan.
 
-Repeat (b) and (c) until it is done. Check `permission_denials`, and allow a refused command only if it is safe to run unattended.
+Repeat steps 2 and 3 until it is done. Check `permission_denials`, and allow a refused command only if it is safe to run unattended.
 
 Read the diff and run the verification yourself before you report success.
