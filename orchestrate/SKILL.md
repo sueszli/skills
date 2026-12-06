@@ -63,10 +63,11 @@ Send each turn to `claude` in the repository, in the background, with the prompt
 
 ```
 timeout 30m claude -p --model <opus|sonnet> --effort high --permission-mode <plan|acceptEdits> \
-    --resume <session_id> --output-format json --allowedTools "Bash(make test)"
+    <--session-id|--resume> <uuid> --output-format json \
+    --allowedTools "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(make test:*)"
 ```
 
-The first turn has no `--resume`, and its output holds the `session_id` for all later turns.
+The first turn takes `--session-id` with a new UUID, and all later turns `--resume` it, even after a timeout.
 
 1. Plan with `opus` in `plan` mode. Give it the task, its context and the pass criterion, because it does not see your conversation.
 
