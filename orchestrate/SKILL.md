@@ -56,11 +56,13 @@ In `~/.claude/settings.json`, set `"model": "opusplan"` and, under `permissions`
 
 Plan mode runs on Opus and all other modes run on Sonnet. Both see the same conversation, so nothing is lost between phases.
 
-The human approves each plan. Hand back and review by entering plan mode again, because Claude Code does not do that by itself.
+The human approves each plan. Call `EnterPlanMode` to hand back, to review and to answer design questions.
+
+Nobody can approve a plan in a headless `claude -p` run, so scripts that edit must pass `--permission-mode`.
 
 ### (4.2) Antigravity: Neon plans, Hydrogen executes
 
-Ask the human to pick Orchestrator in `/model`, with Neon (High) as planner and Hydrogen (High) as executor.
+Ask the human to pick Orchestrator in `/model`, with Neon as planner and Hydrogen as executor, both at high effort.
 
 Antigravity then runs this protocol itself, so add nothing on top of it.
 
@@ -79,6 +81,6 @@ default_subagent_model = "gpt-6.2-sol"
 default_subagent_reasoning_effort = "high"
 ```
 
-The subagent may not see your conversation, so put the whole plan and the hand-back rules in its prompt.
+Do not assume the subagent sees your conversation. Put the whole plan and the hand-back rules in its prompt.
 
 Codex delegates only when asked, so add "Use the orchestrate skill for every code change." to `~/.codex/AGENTS.md`.
