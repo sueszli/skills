@@ -1,86 +1,66 @@
 ---
 name: orchestrate
-description: Runs coding work in two phases, where a strong model plans and reviews and a cheaper model executes. Use when a task needs design or debugging decisions, when you carry out a plan from a stronger model, or when you set up Claude Code, Codex or Antigravity.
+description: Runs a coding task with a strong planner and a cheaper executor, through Antigravity's Orchestrator while its quota lasts. Use only when the human runs /orchestrate or asks you to orchestrate.
 ---
 
 # Orchestrate
 
-Your objective is to have the strong model make every decision and the cheaper model do every step that is already decided.
+Your objective is to run the human's task the way Antigravity's Orchestrator does: one model plans and reviews, another executes.
 
-The protocol follows the Orchestrator model in Antigravity. The planner and the executor take turns until the task is done.
+Models or efforts that the human names with the request replace the ones below.
 
-Questions, reviews and explanations change nothing, so the planner answers them itself.
+## (1) Choose where to run
 
-## (1) Planning
+In Claude Code, take the first option that has quota, and tell the human which one you took.
 
-Investigate without editing: read, search and run commands that only observe.
+| Option | Planner | Executor |
+|---|---|---|
+| (a) `agy`, Gemini pool | Gemini 4 Neon (High) | Gemini 4 Neon (Low) |
+| (b) `agy`, Claude and GPT pool | Claude Opus 5.5 (High) | Claude Sonnet 5.5 (High) |
+| (c) this Claude Code session | Opus | Sonnet |
 
-Make every decision, including how to read ambiguities, the design, the order of work and how the result is verified.
+`agy usage` shows both pools. A pool is exhausted when any of its rows reads 0%, and a missing `agy` rules out (a) and (b).
 
-Write the plan for a competent but weaker engineer who cannot ask questions.
+When a run fails with `RESOURCE_EXHAUSTED`, take the next option and tell it to continue from the current working tree.
 
-Name the files, functions and exact changes, the verification commands with the output they must show, and the pitfalls you noticed.
+Any other failure is not a reason to fall back, so report it.
 
-End the plan with a "Re-plan if:" list of the signs, specific to this task, that the plan is wrong.
+Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a), unless the session already uses it.
 
-A small follow-up that is already settled gets a plan of one or two sentences and no investigation.
+Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, following (3).
 
-## (2) Execution
+## (2) Run through agy
 
-Carry out the plan in order, verify as it says, and report what you ran and what it showed.
+`agy` runs the whole protocol itself. It does not see your conversation, so write the task, its context and the pass criterion into the prompt.
 
-Fix small deviations yourself, such as a moved path or a missing import.
-
-Hand back to the planner instead of guessing when any of these holds:
-
-- A verification has failed twice.
-- Something the plan assumed is missing or behaves differently.
-- You would have to choose an approach, or edit files that the plan did not name.
-- A sign from the "Re-plan if:" list has appeared.
-
-## (3) Review
-
-The planner compares the work and the diff with the plan, then either finishes, sends the remaining steps or corrects the plan.
-
-Review after every hand-back and before you tell the human that the task is done.
-
-## (4) Harnesses
-
-The pairs below were chosen in December 2026. When a newer generation ships, keep the roles and update the names.
-
-Change these settings only when the human asks for the setup, and keep all their other settings.
-
-### (4.1) Claude Code: Opus 5.5 plans, Sonnet 5.5 executes
-
-In `~/.claude/settings.json`, set `"model": "opusplan"` and, under `permissions`, `"defaultMode": "plan"`.
-
-Plan mode runs on Opus and all other modes run on Sonnet. Both see the same conversation, so nothing is lost between phases.
-
-The human approves each plan. Call `EnterPlanMode` to hand back, to review and to answer design questions.
-
-Nobody can approve a plan in a headless `claude -p` run, so scripts that edit must pass `--permission-mode`.
-
-### (4.2) Antigravity: Neon plans, Hydrogen executes
-
-Ask the human to pick Orchestrator in `/model`, with Neon as planner and Hydrogen as executor, both at high effort.
-
-Antigravity then runs this protocol itself, so add nothing on top of it.
-
-### (4.3) Codex: Astra plans, Sol executes
-
-Codex cannot switch models between phases, so the planner is the main agent and the executor is a subagent.
-
-In `~/.codex/config.toml`:
+Run this in the repository, in the background, because a task can take many minutes:
 
 ```
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
-
-[agents]
-default_subagent_model = "gpt-6.2-sol"
-default_subagent_reasoning_effort = "high"
+agy --model "Orchestrator (Neon)" \
+    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(make)"]}}' \
+    --mode accept-edits --output-format json -p "<task>"
 ```
 
-Do not assume the subagent sees your conversation. Put the whole plan and the hand-back rules in its prompt.
+The `--model` value stays the same for both options, because `--settings` replaces its planner and executor for this run only.
 
-Codex delegates only when asked, so add "Use the orchestrate skill for every code change." to `~/.codex/AGENTS.md`.
+Use the model names exactly as in the table, because `agy` silently ignores names it does not know.
+
+Headless runs refuse every command that `permissions.allow` does not list, so list what the task needs to investigate and verify.
+
+Allow only commands that are safe to run unattended, and never pass `--dangerously-skip-permissions` unless the human asks.
+
+Send follow-ups with `--conversation <conversation_id>`, using the ID from the output and the same flags.
+
+When `agy` finishes, read the diff and run the verification yourself before you report success.
+
+## (3) Run in this session
+
+Plan on Opus: investigate without editing and decide everything. If this session is not on Opus, ask an Opus subagent for the plan.
+
+Name the files, the exact changes, the verification commands with the output they must show, and a "Re-plan if:" list.
+
+Give the plan to a Sonnet subagent, which cannot see your conversation. Tell it to carry out the plan without redesigning it.
+
+It hands back when a verification fails twice, an assumption is wrong, a sign from the list appears or a new decision is needed.
+
+Review its diff against the plan, then finish or send a corrected plan.
