@@ -27,7 +27,7 @@ Any other failure is not a reason to fall back, so report it.
 
 Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a), unless the session already uses it.
 
-Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, with the plan, hand-back and review steps of (3).
+Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, with the plan, hand-back and review steps of (3). Give the subagent full access.
 
 ## (2) Run through agy
 
@@ -37,52 +37,47 @@ Run this in the repository, in the background, because a task can take many minu
 
 ```
 agy --model "Orchestrator (Neon)" \
-    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"},"permissions":{"allow":["command(ls)","command(cat)","command(grep)","command(git status)","command(git diff)","command(git log)","command(make test)"]}}' \
-    --mode accept-edits --output-format json --print-timeout 30m -p "<task>" 2>&1
+    --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"}}' \
+    --dangerously-skip-permissions --output-format json --print-timeout 30m -p "<task>" 2>&1
 ```
 
 The `--model` value stays the same for both options, because `--settings` replaces its planner and executor for this run only.
 
 Use the model names exactly as in the table, because `agy` silently ignores names it does not know.
 
-Headless runs refuse every command that `permissions.allow` does not list, so list what the task needs to investigate and verify.
-
-One refused command ends the run, even with status `SUCCESS`. When `denied_actions` is not empty, ask in a follow-up which command was refused, allow it if safe and continue.
-
-Rules match by prefix, so name exact targets such as `make test`. Allow only commands that are safe to run unattended, and never pass `--dangerously-skip-permissions` unless the human asks.
+Every run has full permissions, so nothing stops a command. Run it in its own git worktree, and write into the prompt what it must not do, such as push, call `gh` or delete files outside the worktree.
 
 Send follow-ups with `--conversation <conversation_id>`, using the ID from the output and the same flags.
 
-When `agy` finishes, read the diff and run the verification yourself before you report success.
+When `agy` finishes, read the diff, look for commits and pushes it should not have made, and run the verification yourself before you report success.
 
 ## (3) Run through claude
 
-Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation, read-only planning and permissions.
+Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation and full permissions.
 
 Send each turn to `claude` in the repository, in the background, with the prompt on stdin:
 
 ```
-timeout 30m claude -p --model <opus|sonnet> --effort high --permission-mode <plan|acceptEdits> \
-    <--session-id|--resume> <uuid> --output-format json \
-    --allowedTools "Bash(ls:*)" "Bash(cat:*)" "Bash(grep:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(make test:*)"
+timeout 30m claude -p --model <opus|sonnet> --effort high --dangerously-skip-permissions \
+    <--session-id|--resume> <uuid> --output-format json
 ```
 
 The first turn takes `--session-id` with a new UUID, and all later turns `--resume` it, even after a timeout.
 
-1. Plan with `opus` in `plan` mode. Give it the task, its context and the pass criterion, because it does not see your conversation.
+1. Plan with `opus`. Tell it to change nothing, and give it the task, its context and the pass criterion, because it does not see your conversation.
 
 Ask for the plan as its reply: files, exact changes, verification commands with the output they must show, and a "Re-plan if:" list.
 
 Questions and reviews end here, because they change nothing.
 
-2. Execute with `sonnet` in `acceptEdits` mode. Tell it to carry out the plan without redesigning it and to report what it ran.
+2. Execute with `sonnet`. Tell it to carry out the plan without redesigning it and to report what it ran.
 
 It stops and hands back when a verification fails twice, an assumption is wrong or a sign from the list appears.
 
 It also hands back before it makes a new decision or edits a file that the plan did not name.
 
-3. Review with `opus` in `plan` mode. It compares the diff with the plan, then answers that the task is done or gives a corrected plan.
+3. Review with `opus`, again telling it to change nothing. It compares the diff with the plan, then answers that the task is done or gives a corrected plan.
 
-Repeat steps 2 and 3 until it is done. Check `permission_denials`, and allow a refused command only if it is safe to run unattended.
+Repeat steps 2 and 3 until it is done.
 
 Read the diff and run the verification yourself before you report success.
