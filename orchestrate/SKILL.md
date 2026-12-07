@@ -9,6 +9,12 @@ Your objective is to run the human's task the way Antigravity's Orchestrator doe
 
 Models or efforts that the human names with the request replace the ones below.
 
+Everything this skill launches runs with maximum privileges: every planner, executor and reviewer, in every run and follow-up.
+
+So run each task in a new git worktree and write into the prompt what the agent must not do, such as push, call `gh` or delete files outside the worktree.
+
+When it finishes, look for commits and pushes it should not have made.
+
 ## (1) Choose where to run
 
 In Claude Code, take the first option that has quota, and tell the human which one you took.
@@ -25,7 +31,7 @@ When a run reports `RESOURCE_EXHAUSTED` or "quota reached", on stdout or stderr,
 
 Any other failure is not a reason to fall back, so report it.
 
-Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a), unless the session already uses it.
+Inside Antigravity, ask the human to pick Orchestrator in `/model` with the models of (a) and to start the session with `--dangerously-skip-permissions`, unless it already runs that way.
 
 Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, with the plan, hand-back and review steps of (3). Give the subagent full access.
 
@@ -33,7 +39,7 @@ Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent 
 
 `agy` runs the whole protocol itself. It does not see your conversation, so write the task, its context and the pass criterion into the prompt.
 
-Run this in the repository, in the background, because a task can take many minutes:
+Run this in the worktree, in the background, because a task can take many minutes:
 
 ```
 agy --model "Orchestrator (Neon)" \
@@ -45,17 +51,15 @@ The `--model` value stays the same for both options, because `--settings` replac
 
 Use the model names exactly as in the table, because `agy` silently ignores names it does not know.
 
-Every run has full permissions, so nothing stops a command. Run it in its own git worktree, and write into the prompt what it must not do, such as push, call `gh` or delete files outside the worktree.
-
 Send follow-ups with `--conversation <conversation_id>`, using the ID from the output and the same flags.
 
-When `agy` finishes, read the diff, look for commits and pushes it should not have made, and run the verification yourself before you report success.
+When `agy` finishes, read the diff and run the verification yourself before you report success.
 
 ## (3) Run through claude
 
-Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation and full permissions.
+Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation.
 
-Send each turn to `claude` in the repository, in the background, with the prompt on stdin:
+Send each turn to `claude` in the worktree, in the background, with the prompt on stdin:
 
 ```
 timeout 30m claude -p --model <opus|sonnet> --effort high --dangerously-skip-permissions \
