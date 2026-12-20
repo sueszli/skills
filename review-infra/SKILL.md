@@ -100,11 +100,11 @@ The login node's real limits are in its cgroup, such as `memory.max` and `cpu.ma
 
 ### (2.2) Where work runs
 
-The login node has no walltime but very little CPU and memory. Run only the shell, the agent inside tmux and the capped local fallback there.
+The login node has no walltime but very little CPU and memory. Run only the shell and the top-level interactive agent inside tmux there.
 
 A login hostname often round-robins over unequal nodes. If the shell is slow, connect to a specific other login node.
 
-Send everything else that computes, builds, installs or downloads large data to a compute node through `srun` or `sbatch`.
+Send everything else to a compute node through `srun` or `sbatch`, including builds, tests, installs, large downloads and dispatched subagents such as `agy`, `claude` or `codex`.
 
 Interactive `salloc` shells end at their walltime, so use them only for short debugging and never for a long-lived agent.
 
@@ -130,19 +130,17 @@ Warm such a node up once in a separate, longer job, and print that warm-up comma
 
 When you wait on the cluster, tell the human that the cluster is the cause and how long it has waited.
 
-For quick CPU work such as tests, cap the queue wait with `srun --immediate=60`.
+Cap every allocation queue wait at three minutes with `srun --immediate=180`, so a busy or saturated cluster fails fast instead of hanging or spilling onto the login node.
+
+Use `srun --immediate=180` for foreground work and dispatched subagents, reserving `sbatch` for detached services unless you cancel jobs still `PENDING` after three minutes.
 
 Make `srun` report its own failures as exit 75 with `SLURM_EXIT_IMMEDIATE=75` and `SLURM_EXIT_ERROR=75`, and exit 75 on setup failures too.
 
 Wrap the command as `sh -c '"$@" || exit 2'`, so that a failure of the command itself can never be mistaken for a scheduler failure.
 
-Fall back to a local run under the same time limit only after exit 75 within about 90 seconds.
+Never fall back to running on a Slurm login node when `srun` or setup fails or times out with exit 75. Fail loudly and report that the allocation timed out or failed.
 
-A real failure, a timeout, Ctrl-C or a heavy GPU job never falls back.
-
-A local fallback skips the job environment script, so it uses default caches, toolchains on network storage and fewer workers.
-
-Run directly when the command is already inside a job, when `srun` is missing, or when the user sets an override such as `LOCAL=1`.
+Run locally only when the command is already inside a job, when `srun` is missing, or when the user explicitly sets `LOCAL=1`.
 
 Let one Ctrl-C stop the run on every path, for example with `srun --quit-on-interrupt`.
 
