@@ -35,17 +35,25 @@ Inside Antigravity, ask the human to pick Orchestrator in `/model` with the mode
 
 Inside Codex, plan in the main agent on gpt-6.2-astra and execute in a subagent on gpt-6.2-sol, with the plan, hand-back and review steps of (3). Give the subagent full access.
 
+On a Slurm login node, in-process subagents must still send all compute commands to a compute node via `srun --quit-on-interrupt --immediate=180` and fail after three minutes instead of running locally.
+
 ## (2) Run through agy
 
 `agy` runs the whole protocol itself. It does not see your conversation, so write the task, its context and the pass criterion into the prompt.
 
+On a Slurm cluster, wrap `agy` and `claude` runs in `srun --quit-on-interrupt --immediate=180` on a CPU partition whose walltime covers the 30-minute run, and fail loudly if allocation does not succeed within three minutes instead of running on the login node.
+
 Run this in the worktree, in the background, because a task can take many minutes:
 
 ```
-agy --model "Orchestrator (Neon)" \
+SLURM_EXIT_IMMEDIATE=75 SLURM_EXIT_ERROR=75 srun --quit-on-interrupt --immediate=180 \
+    -p <partition> -c <cpus> --mem=<mem> -t 0-00:35 \
+    agy --model "Orchestrator (Neon)" \
     --settings '{"orchestrator":{"planner":"<planner>","executor":"<executor>"}}' \
     --dangerously-skip-permissions --output-format json --print-timeout 30m -p "<task>" 2>&1
 ```
+
+Omit the `srun` prefix only when `SLURM_JOB_ID` is already set, when `srun` is absent, or when `LOCAL=1` is set.
 
 The `--model` value stays the same for both options, because `--settings` replaces its planner and executor for this run only.
 
@@ -59,10 +67,12 @@ When `agy` finishes, read the diff and run the verification yourself before you 
 
 Option (c) is option (b) on a different quota pool: the same models, efforts, one shared conversation.
 
-Send each turn to `claude` in the worktree, in the background, with the prompt on stdin:
+Send each turn to `claude` in the worktree, in the background, with the prompt on stdin (wrapped with the same `srun --quit-on-interrupt --immediate=180` prefix on Slurm login nodes):
 
 ```
-timeout 30m claude -p --model <opus|sonnet> --effort high --dangerously-skip-permissions \
+SLURM_EXIT_IMMEDIATE=75 SLURM_EXIT_ERROR=75 srun --quit-on-interrupt --immediate=180 \
+    -p <partition> -c <cpus> --mem=<mem> -t 0-00:35 \
+    timeout 30m claude -p --model <opus|sonnet> --effort high --dangerously-skip-permissions \
     <--session-id|--resume> <uuid> --output-format json
 ```
 
