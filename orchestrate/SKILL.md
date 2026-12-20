@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Runs a coding task with a strong planner and a cheaper executor, preferring Claude Code, then Antigravity's Claude and Gemini pools, and Codex only when all others are exhausted. Use only when the human runs /orchestrate or asks you to orchestrate.
+description: Runs a coding task with a strong planner and a cheaper executor, through Antigravity's Orchestrator while its quota lasts. Use only when the human runs /orchestrate or asks you to orchestrate.
 ---
 
 # Orchestrate
