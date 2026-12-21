@@ -172,7 +172,8 @@ In Python:
 
 - Give an abstract data type a class with static methods as its namespace, and use instance state only when it needs some.
 - Dispatch with `match` instead of `isinstance` chains, fold deep loops with `itertools` and `functools`, and use `@cache` where it helps.
-- Mark unreachable branches with `assert False, msg` and never raise `AssertionError` directly.
+- Never `raise`, only `assert`. Mark unreachable branches with `assert False, msg` and never raise `AssertionError` directly.
+- Never write docstrings, just tight, lowercase, symbolic, comments at the first line of each function.
 - Import at the top of the file unless an optional dependency must load lazily. Avoid `from __future__ import annotations`.
 - Keep imports, dicts and lists on single lines without trailing commas, and never use semicolons.
 - Never suppress missing library stubs. Add them in a separate pull request and rebase the others once the human merges it.
