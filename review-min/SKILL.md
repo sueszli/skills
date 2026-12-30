@@ -18,8 +18,8 @@ Machine work that no human reads therefore costs nothing. Trade any amount of it
 You lower the cost in four ways, which the sections below detail:
 
 - Catch mistakes with tests, verification and agent reviews before a human sees them (1).
-- Show the human less: fewer messages, smaller diffs and less code (2.1 to 2.5).
-- Make what they do see fast to understand (2.3 to 2.5).
+- Show the human less: fewer messages, smaller diffs and less code (2.1 to 2.4).
+- Make what they do see fast to understand (2.3 to 2.4).
 - Ask for decisions only when needed, and make each one cheap to answer (2.1).
 
 ## (1) Spend freely: what no human reads
@@ -126,63 +126,54 @@ Prefer a library to your own code, because every line a library owns is a line n
 
 Build the fewest features that do the job. Be opinionated, and add no options, configuration or flexibility that nobody asked for.
 
-Do not handle errors that cannot occur. Aim for concise code, not terse code.
+Do not handle errors that cannot occur.
 
-Minimize lines and files. One to three source files is ideal, and one long file beats related logic scattered across modules.
+Minimize files and lines. One cohesive file beats related logic scattered across modules.
 
 Judge a simplification by the size and clarity of the resulting files, not by the size of the diff.
 
 Favor locality. A little duplication beats an abstraction that makes the reader jump across the codebase.
 
-Do not abstract single-use code, and inline helpers under about five lines that are used once. Functions are neither sprawling nor trivial.
+Do not abstract single-use code, and inline tiny single-use helpers. Functions are neither sprawling nor trivial.
 
 Write for domain experts such as MLsys engineers, and use the names and abstractions they already know.
 
 Prefer pure functions that take inputs and return results, and push side effects to the edges of the program.
 
+Make state ownership explicit. Use local variables by default and pass inputs as parameters.
+
+Only long prompts and constants shared by several functions stay global. Keep argument lists short.
+
 Group operations that need a namespace or state into an abstract data type with private helpers and a tiny public interface.
 
 Use inheritance only to implement a library's extension interface. Keep namespaces decoupled, while functions inside one may be coupled.
 
-Use local variables by default. Instead of globals, pass values as parameters with immutable defaults, which also eases testing.
-
-Only long prompts and constants shared by several functions stay global. Keep argument lists short.
-
-Order each file as C does: helpers before their callers, the public interface at the end of each class, and the entry point last.
-
-Separate the stages of a file with LLVM-style banner comments.
-
-The `main` function tells the whole story in a few calls, each stage handing its output to the next, such as parse, lower and emit.
+Order a file along its data flow so each stage feeds the next. The entry point tells the whole story in a few calls, such as parse, lower and emit.
 
 When a submodule grows, give it an interface good enough that the reader can treat it as a finished, separate project.
 
+Avoid `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
+
+Keep dependencies minimal and managed with the project's package manager. For new Python work, use `uv` and PEP 723 inline dependencies for single-file tools.
+
 ### (2.4) Code style
 
-Keep indentation shallow with guard clauses and early returns, so that the main path is not nested.
+Defer formatting, imports, typing, comment conventions and lint rules to repository pre-commit, with no separate format step.
 
-Choose names that explain themselves. Start each non-trivial function with one short comment that says what it does.
+In repositories without those checks, match existing conventions and keep formatting consistent by hand.
 
-Add other comments only for context a reader cannot infer from the code. Draw ASCII diagrams only for complex internals.
+Keep related operations together. Wide lines are fine when they make the code easier to scan.
 
-Crash early on broken invariants instead of failing silently, and prefer short assertions over hand-written exception handling.
+Choose expressive names that explain themselves.
 
-Use typed enums instead of strings for states. Write no docstrings or needless prints, and do not wrap lines at an arbitrary column.
+Represent fixed sets of states or kinds with types or enums, reserving strings for open text.
 
-In Python:
+Use guard clauses and early returns where they keep the main path shallow and clear.
 
-- Give an abstract data type a class with static methods as its namespace, and use instance state only when it needs some.
-- Dispatch with `match` instead of `isinstance` chains, fold deep loops with `itertools` and `functools`, and use `@cache` where it helps.
-- Never `raise`, only `assert`. Mark unreachable branches with `assert False, msg` and never raise `AssertionError` directly.
-- Never write docstrings, just tight, lowercase, symbolic, comments at the first line of each function.
-- Import at the top of the file unless an optional dependency must load lazily. Avoid `from __future__ import annotations`.
-- Keep imports, dicts and lists on single lines without trailing commas, and never use semicolons.
-- Never suppress missing library stubs. Add them in a separate pull request and rebase the others once the human merges it.
-- Manage dependencies with uv, and use PEP 723 inline dependencies for single-file tools.
-- Parse command lines with `tyro.cli(main)` under `if __name__ == "__main__":`, without subcommands or argument groups.
-- Create no `__init__.py`, `__main__.py` or shared utility modules unless packaging requires them.
+Crash early on broken invariants.
 
-When you review code, assume it diverges from the reference for its language and name the concrete differences:
+Reference projects for architecture:
 
-- Python: https://github.com/sueszli/exojit/blob/main/exojit.py, a 710-line JIT with LLVM banners and small namespaces.
+- Python: https://github.com/sueszli/exojit/blob/main/exojit.py, a compact single-file JIT with small namespaces.
 - Lean: https://github.com/sueszli/autograd.lean/tree/main/Autograd, with grouped definitions and tests beside the code.
-- Bash: https://github.com/sueszli/tmux-tabs, formatted with `shfmt -ln bash -i 4 -ci` and linted with `shellcheck -x`.
+- Bash: https://github.com/sueszli/tmux-tabs, small focused scripts with clear boundaries.
